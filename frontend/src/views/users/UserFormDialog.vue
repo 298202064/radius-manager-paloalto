@@ -25,6 +25,19 @@
       <el-form-item label="状态" prop="enabled">
         <el-switch v-model="form.enabled" active-text="启用" inactive-text="禁用" />
       </el-form-item>
+      <el-form-item label="MFA方式" prop="mfa_method">
+        <el-select v-model="form.mfa_method" style="width: 100%">
+          <el-option label="不启用" value="none" />
+          <el-option label="OTP 动态口令" value="otp" />
+          <el-option label="短信验证码" value="sms" />
+        </el-select>
+      </el-form-item>
+      <el-form-item label="手机号" prop="phone">
+        <el-input
+          v-model="form.phone"
+          placeholder="短信 MFA 必填；用于接收验证码"
+        />
+      </el-form-item>
       <el-form-item label="备注" prop="note">
         <el-input v-model="form.note" type="textarea" :rows="3" />
       </el-form-item>
@@ -60,6 +73,8 @@ const form = reactive({
   role: 'user',
   enabled: true,
   note: '',
+  phone: '',
+  mfa_method: 'none' as 'none' | 'otp' | 'sms',
 })
 
 const rules: FormRules = {
@@ -70,6 +85,18 @@ const rules: FormRules = {
   password: [
     { required: true, message: '请输入密码', trigger: 'blur' },
     { min: 6, message: '密码至少6位', trigger: 'blur' },
+  ],
+  phone: [
+    {
+      validator: (_rule: unknown, value: string, callback: (e?: Error) => void) => {
+        if (form.mfa_method === 'sms' && !(value && value.trim())) {
+          callback(new Error('选择短信 MFA 时必须填写手机号'))
+        } else {
+          callback()
+        }
+      },
+      trigger: 'blur',
+    },
   ],
 }
 
@@ -84,6 +111,8 @@ watch(
       form.role = user.role
       form.enabled = user.enabled
       form.note = user.note || ''
+      form.phone = user.phone || ''
+      form.mfa_method = user.mfa_method || 'none'
       rules.password = []  // Password is optional in edit mode
     } else {
       form.username = ''
@@ -92,6 +121,8 @@ watch(
       form.role = 'user'
       form.enabled = true
       form.note = ''
+      form.phone = ''
+      form.mfa_method = 'none'
       rules.password = [
         { required: true, message: '请输入密码', trigger: 'blur' },
         { min: 6, message: '密码至少6位', trigger: 'blur' },
@@ -117,6 +148,8 @@ async function handleSave() {
       data.role = form.role
       data.enabled = form.enabled
       data.note = form.note || null
+      data.phone = form.phone || null
+      data.mfa_method = form.mfa_method
       await updateUser(props.user.id, data)
       ElMessage.success('用户已更新')
     } else {
@@ -127,6 +160,8 @@ async function handleSave() {
         role: form.role,
         enabled: form.enabled,
         note: form.note || undefined,
+        phone: form.phone || undefined,
+        mfa_method: form.mfa_method,
       })
       ElMessage.success('用户已创建')
     }

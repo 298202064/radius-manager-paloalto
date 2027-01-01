@@ -47,6 +47,28 @@ class LogService:
 
         return logs, total
 
+    async def get_auth_logs_for_export(
+        self,
+        start_date: datetime,
+        end_date: datetime,
+    ) -> list[RadPostAuth]:
+        """All auth-log rows within [start_date, end_date], newest first.
+
+        Used for CSV export; bounded by the time window rather than paginated.
+        """
+        query = (
+            select(RadPostAuth)
+            .where(
+                and_(
+                    RadPostAuth.authdate >= start_date,
+                    RadPostAuth.authdate <= end_date,
+                )
+            )
+            .order_by(RadPostAuth.authdate.desc())
+        )
+        result = await self.db.execute(query)
+        return list(result.scalars().all())
+
     async def get_online_users(
         self, pagination: PaginationParams
     ) -> tuple[list[RadAcct], int]:

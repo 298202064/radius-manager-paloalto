@@ -8,6 +8,7 @@ from .radacct import RadAcct
 from .radpostauth import RadPostAuth
 from .gateway import ReadonlyGateway
 from .ldap_config import LDAPConfig
+from .sms_config import SMSConfig
 
 __all__ = [
     "User",
@@ -19,4 +20,6 @@ __all__ = [
     "RadAcct",
     "RadPostAuth",
     "ReadonlyGateway",
+    "LDAPConfig",
+    "SMSConfig",
 ]

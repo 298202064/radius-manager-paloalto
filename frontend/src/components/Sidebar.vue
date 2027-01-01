@@ -1,8 +1,11 @@
 <template>
   <div class="sidebar-wrapper">
     <div class="logo">
-      <span v-if="!isCollapsed" class="logo-text">RADIUS 管理</span>
-      <span v-else class="logo-text-small">R</span>
+      <img v-if="branding.has_logo" :src="logoSrc" class="logo-img" alt="logo" />
+      <template v-else>
+        <span v-if="!isCollapsed" class="logo-text">RADIUS 管理</span>
+        <span v-else class="logo-text-small">R</span>
+      </template>
     </div>
     <el-menu
       :default-active="activeMenu"
@@ -52,6 +55,29 @@
         <span>在线用户</span>
       </el-menu-item>
 
+      <el-sub-menu index="system" v-if="authStore.isAdmin">
+        <template #title>
+          <el-icon><Setting /></el-icon>
+          <span>系统管理</span>
+        </template>
+        <el-menu-item index="/system/logo">
+          <el-icon><Picture /></el-icon>
+          <span>上传徽标</span>
+        </el-menu-item>
+        <el-menu-item index="/system/login-page">
+          <el-icon><Monitor /></el-icon>
+          <span>登录页面</span>
+        </el-menu-item>
+        <el-menu-item index="/system/log-export">
+          <el-icon><Download /></el-icon>
+          <span>日志导出</span>
+        </el-menu-item>
+        <el-menu-item index="/system/sms">
+          <el-icon><Message /></el-icon>
+          <span>短信网关</span>
+        </el-menu-item>
+      </el-sub-menu>
+
       <el-sub-menu index="self">
         <template #title>
           <el-icon><Tools /></el-icon>
@@ -71,9 +97,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, reactive, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/store/auth'
+import { getPublicBranding, type BrandingInfo } from '@/api/system'
 
 defineProps<{ isCollapsed: boolean }>()
 
@@ -81,6 +108,19 @@ const route = useRoute()
 const authStore = useAuthStore()
 
 const activeMenu = computed(() => route.path)
+
+const branding = reactive<BrandingInfo>({ welcome_text: '', has_logo: false, logo_version: 0 })
+const logoSrc = computed(() => `/branding/logo?v=${branding.logo_version}`)
+
+onMounted(async () => {
+  try {
+    const res = await getPublicBranding()
+    branding.has_logo = res.data.has_logo
+    branding.logo_version = res.data.logo_version
+  } catch {
+    // branding is optional; ignore failures
+  }
+})
 </script>
 
 <style scoped>
@@ -90,7 +130,7 @@ const activeMenu = computed(() => route.path)
   height: 100%;
 }
 .logo {
-  height: 50px;
+  height: 64px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -101,6 +141,11 @@ const activeMenu = computed(() => route.path)
 }
 .logo-text-small {
   font-size: 22px;
+}
+.logo-img {
+  max-height: 56px;
+  max-width: 240px;
+  object-fit: contain;
 }
 .el-menu {
   border-right: none;

@@ -12,6 +12,12 @@ from app.utils.pagination import PaginationParams
 router = APIRouter(prefix="/users", tags=["用户管理"], dependencies=[Depends(get_current_admin)])
 
 
+def _validate_sms_mfa(mfa_method: str | None, phone: str | None) -> None:
+    """When SMS MFA is selected, a phone number is required."""
+    if mfa_method == "sms" and not (phone and phone.strip()):
+        raise HTTPException(status_code=400, detail="选择短信 MFA 时必须填写手机号")
+
+
 @router.get("", response_model=UserPage)
 async def list_users(
     page: int = Query(1, ge=1),
@@ -40,6 +46,7 @@ async def create_user(data: UserCreate, db: AsyncSession = Depends(get_db)):
     existing = await service.get_user_by_username(data.username)
     if existing:
         raise HTTPException(status_code=400, detail="用户名已存在")
+    _validate_sms_mfa(data.mfa_method, data.phone)
     user = await service.create_user(data)
     has_otp = await service.has_otp_enabled(user.id)
     resp = UserResponse.model_validate(user)
@@ -65,6 +72,10 @@ async def update_user(user_id: int, data: UserUpdate, db: AsyncSession = Depends
     user = await service.get_user_by_id(user_id)
     if user is None:
         raise HTTPException(status_code=404, detail="用户不存在")
+    update_fields = data.model_dump(exclude_unset=True)
+    eff_mfa = data.mfa_method if data.mfa_method is not None else user.mfa_method
+    eff_phone = update_fields["phone"] if "phone" in update_fields else user.phone
+    _validate_sms_mfa(eff_mfa, eff_phone)
     user = await service.update_user(user, data)
     has_otp = await service.has_otp_enabled(user.id)
     resp = UserResponse.model_validate(user)

@@ -89,6 +89,30 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '在线用户', roles: ['admin'] },
       },
       {
+        path: 'system/logo',
+        name: 'SystemLogo',
+        component: () => import('@/views/system/LogoView.vue'),
+        meta: { title: '上传徽标', roles: ['admin'] },
+      },
+      {
+        path: 'system/login-page',
+        name: 'SystemLoginPage',
+        component: () => import('@/views/system/LoginPageView.vue'),
+        meta: { title: '登录页面', roles: ['admin'] },
+      },
+      {
+        path: 'system/log-export',
+        name: 'SystemLogExport',
+        component: () => import('@/views/system/LogExportView.vue'),
+        meta: { title: '日志导出', roles: ['admin'] },
+      },
+      {
+        path: 'system/sms',
+        name: 'SystemSms',
+        component: () => import('@/views/system/SmsGatewayView.vue'),
+        meta: { title: '短信网关', roles: ['admin'] },
+      },
+      {
         path: 'self/password',
         name: 'ChangePassword',
         component: () => import('@/views/self/ChangePasswordView.vue'),

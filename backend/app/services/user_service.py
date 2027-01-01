@@ -57,6 +57,8 @@ class UserService:
             role=data.role,
             enabled=data.enabled,
             note=data.note,
+            phone=data.phone,
+            mfa_method=data.mfa_method,
         )
         self.db.add(user)
         await self.db.flush()  # Get user.id

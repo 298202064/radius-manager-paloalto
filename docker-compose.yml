@@ -50,6 +50,7 @@ services:
     volumes:
       - ./config/freeradius/clients.conf:/app/sync/clients.conf:rw
       - ./data/dynamic:/app/dynamic:rw
+      - ./data/branding:/app/branding:rw
       - /var/run/docker.sock:/var/run/docker.sock:ro
     depends_on:
       postgres:

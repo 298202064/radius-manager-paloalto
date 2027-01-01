@@ -10,6 +10,8 @@ class UserCreate(BaseModel):
     role: str = Field(default="user", pattern="^(admin|user)$")
     enabled: bool = True
     note: Optional[str] = None
+    phone: Optional[str] = Field(default=None, max_length=32)
+    mfa_method: str = Field(default="none", pattern="^(none|otp|sms)$")
 
 
 class UserUpdate(BaseModel):
@@ -18,6 +20,8 @@ class UserUpdate(BaseModel):
     role: Optional[str] = Field(None, pattern="^(admin|user)$")
     enabled: Optional[bool] = None
     note: Optional[str] = None
+    phone: Optional[str] = Field(default=None, max_length=32)
+    mfa_method: Optional[str] = Field(default=None, pattern="^(none|otp|sms)$")
 
 
 class UserResponse(BaseModel):
@@ -27,6 +31,8 @@ class UserResponse(BaseModel):
     role: str
     enabled: bool
     note: Optional[str] = None
+    phone: Optional[str] = None
+    mfa_method: str = "none"
     created_at: datetime
     updated_at: datetime
     has_otp: bool = False

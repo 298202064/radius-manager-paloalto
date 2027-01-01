@@ -1,5 +1,7 @@
 import apiClient from './index'
 
+export type MfaMethod = 'none' | 'otp' | 'sms'
+
 export interface UserCreateData {
   username: string
   password: string
@@ -7,14 +9,18 @@ export interface UserCreateData {
   role?: string
   enabled?: boolean
   note?: string
+  phone?: string
+  mfa_method?: MfaMethod
 }
 
 export interface UserUpdateData {
-  email?: string
+  email?: string | null
   password?: string
   role?: string
   enabled?: boolean
-  note?: string
+  note?: string | null
+  phone?: string | null
+  mfa_method?: MfaMethod
 }
 
 export function getUsers(params: {

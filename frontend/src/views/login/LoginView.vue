@@ -10,14 +10,16 @@
     <div class="login-card">
       <!-- Logo / Brand -->
       <div class="brand">
-        <div class="brand-icon">
+        <img v-if="branding.has_logo" :src="logoSrc" class="brand-logo-img" alt="logo" />
+        <div v-else class="brand-icon">
           <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
             <circle cx="24" cy="24" r="22" stroke="currentColor" stroke-width="2.5" fill="none"/>
             <path d="M16 24 L22 30 L32 18" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
         </div>
-        <h1 class="brand-name">RADIUS Manager</h1>
-        <p class="brand-desc">认证管理系统 &bull; Enterprise</p>
+        <h1 v-if="!branding.has_logo" class="brand-name">RADIUS Manager</h1>
+        <p v-if="!branding.has_logo" class="brand-desc">认证管理系统 &bull; Enterprise</p>
+        <p v-if="branding.welcome_text" class="brand-welcome">{{ branding.welcome_text }}</p>
       </div>
 
       <!-- Login Form -->
@@ -83,15 +85,30 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, h } from 'vue'
+import { ref, reactive, computed, h, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
 import { User, Lock } from '@element-plus/icons-vue'
 import { login } from '@/api/auth'
+import { getPublicBranding, type BrandingInfo } from '@/api/system'
 import { useAuthStore } from '@/store/auth'
 
-const version = '1.0.0'
+const version = '2.0.0'
+
+const branding = reactive<BrandingInfo>({ welcome_text: '', has_logo: false, logo_version: 0 })
+const logoSrc = computed(() => `/branding/logo?v=${branding.logo_version}`)
+
+onMounted(async () => {
+  try {
+    const res = await getPublicBranding()
+    branding.welcome_text = res.data.welcome_text
+    branding.has_logo = res.data.has_logo
+    branding.logo_version = res.data.logo_version
+  } catch {
+    // branding is optional; keep defaults
+  }
+})
 const router = useRouter()
 const authStore = useAuthStore()
 const formRef = ref<FormInstance>()
@@ -227,6 +244,20 @@ async function handleLogin() {
   font-size: 13px;
   color: rgba(255, 255, 255, 0.4);
   letter-spacing: 1px;
+}
+.brand-logo-img {
+  display: block;
+  margin: 0 auto 16px;
+  max-height: 120px;
+  max-width: 400px;
+  object-fit: contain;
+}
+.brand-welcome {
+  margin: 12px 0 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.55);
+  white-space: pre-wrap;
 }
 
 /* ── Form ── */
