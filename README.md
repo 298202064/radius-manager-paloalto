@@ -1,6 +1,8 @@
 # RADIUS 认证管理系统
 
-这是一套基于 FreeRADIUS + FastAPI + Vue 3 的 RADIUS 认证管理系统，支持用户管理（可以手工创建也可以从企业AD做导入）、支持OTP 双因素认证、认证日志审计和自助服务，通过 Docker Compose 一键部署。完全适配Palo Alto Networks的防火墙部署GlobalProtect集成，也可以部署在企业数据中心和Prisma Access的Service Connection对接后为GlobalProtect用户接入提供MFA身份验证。
+这是一套基于 FreeRADIUS + FastAPI + Vue 3 的 RADIUS 认证管理系统，支持用户管理（可以手工创建也可以从企业AD做导入）、支持 OTP / 短信 双因素认证（可按用户选择）、认证日志审计与导出、品牌定制和自助服务，通过 Docker Compose 一键部署。完全适配Palo Alto Networks的防火墙部署GlobalProtect集成，也可以部署在企业数据中心和Prisma Access的Service Connection对接后为GlobalProtect用户接入提供MFA身份验证。
+
+> **v2.0.0 新增**：系统管理菜单（上传徽标、登录页欢迎词、认证日志导出、短信网关配置）、每用户 MFA 方式（不启用 / OTP / 短信）。
 
 ## 系统架构
 
@@ -33,11 +35,14 @@
 | **用户管理** | 创建/编辑/删除用户，启用/禁用账户，设置角色 |
 | **RADIUS 认证** | 标准 PAP 认证，支持 FreeRADIUS 接入 |
 | **OTP 双因素认证** | TOTP 协议，两步验证（Access-Challenge），兼容 Google/Microsoft Authenticator |
-| **认证日志** | 记录所有认证成功/失败记录，支持多维筛选 |
+| **短信 MFA** | 对接云短信网关（阿里云云市场 AppCode 认证），以短信验证码作为 MFA 方式 |
+| **每用户 MFA 方式** | 每个用户可单独设置：不启用 / OTP / 短信；选短信时需填写手机号 |
+| **认证日志** | 记录所有认证成功/失败记录，支持多维筛选，并可按 24 小时 / 7 天 / 30 天导出 CSV |
 | **在线用户** | 实时查看 GlobalProtect VPN 在线用户（通过 PAN-OS API） |
 | **NAS 管理** | 管理 RADIUS 客户端（NAS）配置 |
 | **只读网关管理** | 管理 PAN-OS 防火墙只读网关，用于获取 VPN 在线用户 |
 | **LDAP 集成** | 配置 AD/LDAP 服务器，搜索并导入用户到本地数据库 |
+| **系统管理** | 上传徽标（显示在登录页与左上角）、自定义登录页欢迎词、认证日志导出、短信网关配置 |
 | **自助服务** | 用户自助修改密码、绑定/解绑 OTP 设备 |
 
 ## 环境要求
@@ -112,7 +117,7 @@ docker compose up -d
 | `DB_USER` | radius | 数据库用户 |
 | `DB_PASSWORD` | radiuspass | 数据库密码 |
 | `SECRET_KEY` | (必填) | JWT 签名密钥，生产环境必须修改 |
-| `ENCRYPTION_KEY` | (必填) | Fernet 加密密钥，用于加密 OTP 密钥和 NAS 密钥 |
+| `ENCRYPTION_KEY` | (必填) | Fernet 加密密钥，用于加密 OTP 密钥、NAS 密钥与短信 AppCode |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | 30 | JWT access token 过期时间（分钟） |
 | `REFRESH_TOKEN_EXPIRE_DAYS` | 7 | JWT refresh token 过期时间（天） |
 | `CORS_ORIGINS` | http://localhost:8081 | CORS 允许的源 |
@@ -124,8 +129,9 @@ docker compose up -d
 1. 登录后进入 **用户管理** 页面
 2. 点击 **新建用户**，填写用户名、密码、邮箱等信息
 3. 用户可以设置为 **管理员** 或 **普通用户** 角色
-4. 管理员可编辑、删除用户，重置密码
-5. 可以查看用户的 OTP 绑定状态并强制解绑
+4. 可为用户设置 **MFA 方式**（不启用 / OTP / 短信）；选择短信时需填写 **手机号**
+5. 管理员可编辑、删除用户，重置密码
+6. 可以查看用户的 OTP 绑定状态并强制解绑
 
 ### NAS 客户端配置
 
@@ -172,6 +178,17 @@ docker compose up -d
 1. 进入 **在线用户** 页面
 2. 实时显示当前在线用户列表
 3. 可查看用户的上下行流量、上线时长等信息
+
+### 系统管理
+
+**系统管理** 菜单（仅管理员可见）用于品牌定制、日志导出与短信网关配置：
+
+1. **上传徽标**：上传 PNG / JPG / SVG / WEBP（≤ 2MB）徽标，显示在登录页与登录后左上角；存在徽标时登录页自动隐藏默认标题文字，可随时恢复默认。
+2. **登录页面**：自定义登录页的欢迎词，显示在登录框上方，留空则不显示。
+3. **日志导出**：将认证日志按 **过去 24 小时 / 7 天 / 30 天** 导出为 CSV（UTF-8，Excel 可直接打开）。
+4. **短信网关**：配置云短信服务（阿里云云市场，AppCode 认证），填入 API 地址、AppCode 与短信内容模板（含 `{code}` 占位），并可向指定手机号 **测试发送** 查看服务商原始返回。AppCode 使用 Fernet 加密存储。
+
+> **注意**：短信 MFA 依赖云短信服务商，通常需完成企业实名认证与短信签名/模板报备后方可真实发送。
 
 ## OTP 配置指南
 
@@ -220,7 +237,7 @@ docker compose up -d
 
 | 表名 | 说明 |
 |------|------|
-| `users` | 系统用户（管理员/普通用户） |
+| `users` | 系统用户（管理员/普通用户；含手机号与每用户 MFA 方式） |
 | `radcheck` | RADIUS 认证检查属性（密码） |
 | `radreply` | RADIUS 认证回复属性（IP 分配等） |
 | `radacct` | RADIUS 计费/在线记录 |
@@ -229,6 +246,7 @@ docker compose up -d
 | `nas_clients` | NAS 客户端配置（加密存储共享密钥） |
 | `readonly_gateways` | 只读网关配置（加密存储 PAN-OS 密码） |
 | `ldap_configs` | LDAP 服务器配置（加密存储 Bind 密码） |
+| `sms_config` | 云短信网关配置（加密存储 AppCode） |
 | `refresh_tokens` | JWT 刷新令牌 |
 
 ### NAS 配置
@@ -419,8 +437,13 @@ npm run dev
 | POST | /api/v1/ldap/configs/{id}/search | Admin | 搜索 AD 用户 |
 | POST | /api/v1/ldap/configs/{id}/import | Admin | 导入 AD 用户 |
 | GET | /api/v1/logs/auth | Admin | 认证日志 |
+| GET | /api/v1/logs/auth/export | Admin | 导出认证日志 CSV |
 | GET | /api/v1/logs/online | Admin | 在线用户 |
 | GET | /api/v1/dashboard/stats | Admin | 仪表盘统计 |
+| GET·PUT | /api/v1/system/branding | Admin | 徽标与登录页欢迎词设置 |
+| POST·DELETE | /api/v1/system/branding/logo | Admin | 上传/删除徽标 |
+| GET·PUT | /api/v1/system/sms/config | Admin | 短信网关配置 |
+| POST | /api/v1/system/sms/test | Admin | 短信测试发送 |
 | PUT | /api/v1/self/password | Bearer | 修改密码 |
 | GET | /api/v1/self/otp/qrcode | Bearer | 获取 OTP 二维码 |
 | POST | /api/v1/self/otp/bind | Bearer | 绑定 OTP 设备 |
